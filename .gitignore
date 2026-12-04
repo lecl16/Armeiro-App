@@ -1,0 +1,45 @@
+# Dependências
+node_modules/
+
+# Pacotes gerados (instalador e .zip): publicar como "Release" no GitHub, não no código
+dist/
+out/
+
+# Dados da app: podem conter dados pessoais e registos reais
+*.sqlite
+*.sqlite-*
+*.sqlite.tmp
+*.sqlite.novo
+*.db
+copias/
+antes-de-repor/
+
+# Ficheiros gerados ao testar a app (os exemplos em exemplos/ continuam incluídos)
+Armeiro_Dados_*.xlsx
+Registo_*.pdf
+Registo_*.xlsx
+Stock_*.pdf
+Stock_*.xlsx
+Declaracao_*.pdf
+~$*.xlsx
+
+# Registos e segredos
+*.log
+npm-debug.log*
+.env
+.env.*
+*.pem
+*.pfx
+*.p12
+
+# Claude Code: definições pessoais (CLAUDE.md e .claude/settings.json são partilhados)
+CLAUDE.md
+.claude/settings.local.json
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
