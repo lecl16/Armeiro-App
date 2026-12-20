@@ -13,11 +13,12 @@ out/
 *.db
 copias/
 antes-de-repor/
+antes-da-atualizacao/
 
 # Ficheiros gerados ao testar a app (os exemplos em exemplos/ continuam incluídos)
 Armeiro_Dados_*.xlsx
-Registo_*.pdf
-Registo_*.xlsx
+Registos_de_Movimentos_*.pdf
+Registos_de_Movimentos_*.xlsx
 Stock_*.pdf
 Stock_*.xlsx
 Declaracao_*.pdf
@@ -43,3 +44,8 @@ desktop.ini
 .vscode/
 .idea/
 *.swp
+
+# Material recebido de utilizadores: contém dados pessoais reais (nomes, BI, livretes)
+suggestions/
+# Acompanhamento dos pedidos da loja (fica só neste computador)
+ALTERACOES.md

@@ -7,19 +7,24 @@ const strip = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLo
 // campo: [rótulo, obrigatório, nomes de coluna reconhecidos]
 const FIELDS = {
   armas: {
-    class: ['Classe', 1, 'classe'], type: ['Tipo', 0, 'tipo tipodearma'], make: ['Marca / fabricante', 1, 'marca fabricante'], model: ['Modelo', 0, 'modelo'],
+    class: ['Classe', 1, 'classe'], category: ['Tipo (Armas / Armas de fogo)', 0, 'categoria'], type: ['Subtipo', 0, 'subtipo tipo tipodearma'], make: ['Marca / fabricante', 1, 'marca fabricante'], model: ['Modelo', 0, 'modelo'],
     calibre: ['Calibre', 0, 'calibre cal'], serial: ['N.º de série', 0, 'nserie nodeserie numerodeserie serie nofabrico numero ndeserie nserial'],
-    capacity: ['Capacidade', 0, 'capacidade'], livrete: ['Livrete', 0, 'livrete nlivrete nolivrete manifesto'], sale_price: ['Preço de venda', 0, 'preco pvp precodevenda'], notes: ['Notas', 0, 'notas observacoes'],
+    capacity: ['Capacidade', 0, 'capacidade'], barrels: ['N.º de canos', 0, 'canos ncanos nodecanos numerodecanos ndecanos'], livrete: ['Livrete', 0, 'livrete nlivrete nolivrete manifesto'],
+    action: ['Funcionamento', 0, 'funcionamento'], ignition: ['Percussão', 0, 'percussao'], loading: ['Municiamento', 0, 'municiamento'], hammers: ['Cães', 0, 'caes'],
+    length: ['Comprimento total (cm)', 0, 'comprimento comprimentototal'], barrel_sets: ['N.º de conjuntos de canos', 0, 'conjuntosdecanos nconjuntosdecanos numerodeconjuntodecanos'],
+    shots: ['N.º de tiros', 0, 'tiros ntiros nodetiros numerodetiros'], punches: ['Punções', 0, 'puncoes'], active: ['Componente ativo (%)', 0, 'componenteativo componenteactivo'], voltage: ['Voltagem (volts)', 0, 'voltagem'], sale_price: ['Preço de venda', 0, 'preco pvp precodevenda'], notes: ['Notas', 0, 'notas observacoes'],
   },
   municoes: {
     class: ['Classe', 1, 'classe'], make: ['Marca / fabricante', 1, 'marca fabricante'], model: ['Modelo / carga', 0, 'modelo carga descricao'], calibre: ['Calibre', 1, 'calibre cal'],
     qty: ['Quantidade (munições)', 1, 'quantidade qtd stock qt'], min_stock: ['Stock mínimo', 0, 'stockminimo minimo'], price: ['Preço', 0, 'preco pvp'],
   },
   clientes: {
+    ext_id: ['ID (faturação)', 0, 'id idcliente codigo codigocliente codcliente ncliente nodecliente numerocliente'],
     name: ['Nome', 1, 'nome cliente nomecompleto'], nif: ['NIF', 0, 'nif contribuinte ncontribuinte'], doc_no: ['N.º documento', 0, 'cc bi cartaocidadao ndocumento documento'],
     doc_valid: ['Validade documento', 0, 'validadecc validadedocumento'], birth: ['Data de nascimento', 0, 'nascimento datanascimento datadenascimento'],
     address: ['Morada', 0, 'morada endereco'], phone: ['Telefone', 0, 'telefone telemovel contacto tlm'], email: ['E-mail', 0, 'email'],
-    lic_type: ['Tipo de licença', 0, 'licenca tipolicenca tipodelicenca'], lic_no: ['N.º de licença', 0, 'nlicenca numerolicenca nodelicenca ndelicenca'], lic_valid: ['Validade da licença', 0, 'validadelicenca validadedalicenca'], notes: ['Notas', 0, 'notas observacoes'],
+    lic_type: ['Tipo de licença', 0, 'licenca tipolicenca tipodelicenca'], lic_no: ['N.º de licença', 0, 'nlicenca numerolicenca nodelicenca ndelicenca'], lic_valid: ['Validade da licença', 0, 'validadelicenca validadedalicenca'],
+    hunter_no: ['N.º da carta de caçador', 0, 'cartacacador ncartacacador cartadecacador ncartadecacador nodacartadecacador ndacartadecacador'], hunter_valid: ['Validade da carta de caçador', 0, 'validadecarta validadecartacacador validadedacartadecacador'], notes: ['Notas', 0, 'notas observacoes'],
   },
 };
 function cell(v) {
@@ -79,10 +84,14 @@ async function readTable(file, kind) {
 }
 function autoMap(kind, headers) {
   const m = {};
-  for (const [k, [label, , names]] of Object.entries(FIELDS[kind])) {
-    const i = headers.findIndex(h => strip(h) === strip(label) || names.split(' ').includes(strip(h)));
-    if (i >= 0) m[k] = i;
+  // Cada coluna serve um só campo; os nomes alternativos contam pela ordem (ex.: «Subtipo» antes de «Tipo»)
+  const used = new Set(), find = n => headers.findIndex((h, j) => !used.has(j) && strip(h) === n);
+  for (const k of [...Object.keys(FIELDS[kind])].sort((a, b) => (a === 'category') - (b === 'category'))) {
+    const [label, , names] = FIELDS[kind][k];
+    for (const n of [strip(label), ...names.split(' ')]) { const i = find(n); if (i >= 0) { m[k] = i; used.add(i); break; } }
   }
+  // Com colunas «Tipo» e «Subtipo», a «Tipo» é a categoria (Armas / Armas de fogo)
+  if (kind === 'armas' && m.category === undefined) { const i = find('tipo'); if (i >= 0) m.category = i; }
   return m;
 }
 function date(v) {
@@ -137,19 +146,19 @@ function one(svc, kind, v, day, before) {
   const eq = (a, b) => String(a ?? '').toUpperCase().replace(/\s+/g, '') === String(b ?? '').toUpperCase().replace(/\s+/g, '');
   const base = { act: 'STOCK_INICIAL', date: day, override: 'Importação de dados' };
   // Sem n.º de série não há como distinguir: recusa o que já existia antes desta importação
-  if (kind === 'armas' && !v.serial && svc.all('SELECT * FROM weapons WHERE id<=?', before).some(w => !w.serial && w.status === 'stock' && eq(w.class, cls(v.class)) && ['make', 'model', 'calibre'].every(k => eq(w[k], v[k]))))
+  if (kind === 'armas' && !v.serial && svc.all('SELECT * FROM weapons WHERE id<=? AND profile_id=?', before, svc.p).some(w => !w.serial && w.status === 'stock' && eq(w.class, cls(v.class)) && ['make', 'model', 'calibre'].every(k => eq(w[k], v[k]))))
     throw new UserError(`${v.make} ${v.model}: já existe em stock um artigo igual sem n.º de série.`);
   if (kind === 'armas') svc.record({ ...base, lines: [{ kind: 'arma', weapon: { ...v, class: cls(v.class), sale_price: cents(v.sale_price) } }] });
   else if (kind === 'municoes') {
     const a = { class: cls(v.class), make: v.make, model: v.model, calibre: v.calibre, min_stock: v.min_stock !== '' ? int(v.min_stock, 'Stock mínimo') : 0, price: cents(v.price) };
     const n = s => String(s ?? '').toUpperCase().replace(/\s+/g, '');
-    const same = svc.all('SELECT * FROM ammo').find(x => ['class', 'make', 'model', 'calibre'].every(k => n(x[k]) === n(a[k])));
+    const same = svc.all('SELECT * FROM ammo WHERE profile_id=?', svc.p).find(x => ['class', 'make', 'model', 'calibre'].every(k => n(x[k]) === n(a[k])));
     // Evita duplicar o stock se o mesmo ficheiro for importado duas vezes
     if (same && svc.one("SELECT 1 x FROM movements WHERE ammo_id=? AND act='STOCK_INICIAL' AND void_at IS NULL", same.id)) throw new UserError('Esta munição já tem stock inicial registado.');
     const id = same ? same.id : svc.saveAmmo(a), qty = int(v.qty, 'Quantidade');
     if (qty) svc.record({ ...base, lines: [{ kind: 'municao', ammo_id: id, qty }] });
   } else {
-    if (svc.listParties({ all: true }).some(p => p.kind === 'particular' && !v.nif && !v.doc_no && strip(p.name) === strip(v.name))) throw new UserError('Já existe uma ficha com este nome.');
+    if (svc.listParties({ all: true }).some(p => p.kind === 'particular' && !v.nif && !v.doc_no && !v.ext_id && strip(p.name) === strip(v.name))) throw new UserError('Já existe uma ficha com este nome.');
     const licences = [];
     if (v.lic_type || v.lic_no) {
       const t = v.lic_type.replace(/licen[çc]a|tipo|["']/gi, '').trim();
@@ -157,13 +166,13 @@ function one(svc, kind, v, day, before) {
       licences.push({ type, number: v.lic_no, valid_until: date(v.lic_valid) });
     }
     v.nif = v.nif.replace(/\s/g, '');
-    const cur = svc.listParties({ all: true }).find(p => p.kind === 'particular' && strip(p.name) === strip(v.name) && ((v.nif && eq(p.nif, v.nif)) || (v.doc_no && eq(p.doc_no, v.doc_no))));
+    const cur = svc.listParties({ all: true }).find(p => p.kind === 'particular' && strip(p.name) === strip(v.name) && ((v.ext_id && eq(p.ext_id, v.ext_id)) || (v.nif && eq(p.nif, v.nif)) || (v.doc_no && eq(p.doc_no, v.doc_no))));
     // Mesma pessoa noutra linha: junta só a licença nova
-    if (cur && licences.length && (!v.nif || !cur.nif || eq(v.nif, cur.nif)) && (!v.doc_no || !cur.doc_no || eq(v.doc_no, cur.doc_no))) {
+    if (cur && licences.length && (!v.ext_id || !cur.ext_id || eq(v.ext_id, cur.ext_id)) && (!v.nif || !cur.nif || eq(v.nif, cur.nif)) && (!v.doc_no || !cur.doc_no || eq(v.doc_no, cur.doc_no))) {
       if (cur.licences.some(l => l.type === licences[0].type && eq(l.number, licences[0].number))) throw new UserError('Este cliente e esta licença já estão registados.');
-      svc.saveParty({ ...cur, licences: [...cur.licences, ...licences] }); return;
+      svc.saveParty({ ...cur, ...(cur.hunter_no ? {} : { hunter_no: v.hunter_no, hunter_valid: date(v.hunter_valid) }), licences: [...cur.licences, ...licences] }); return;
     }
-    svc.saveParty({ ...v, kind: 'particular', doc_type: v.doc_no ? 'Cartão de Cidadão' : '', birth: date(v.birth), doc_valid: date(v.doc_valid), licences });
+    svc.saveParty({ ...v, kind: 'particular', doc_type: v.doc_no ? 'Cartão de Cidadão' : '', birth: date(v.birth), doc_valid: date(v.doc_valid), hunter_valid: date(v.hunter_valid), licences });
   }
 }
 module.exports = { FIELDS, readTable, parseCsv, autoMap, run };

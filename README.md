@@ -4,7 +4,7 @@ Aplicação de destinada ao registo de compra e venda de armas e munições, de 
 
 Pensada para lojas de caça portuguesas e sem a necessidade de uma ligação à internet.
 
-> **Estado:** versão 1.1.0.
+> **Estado:** versão 1.14.0.
 
 ## O que faz
 
@@ -14,6 +14,7 @@ Pensada para lojas de caça portuguesas e sem a necessidade de uma ligação à 
 - **Declaração de compra e venda** em duplicado (art. 31.º) e lista de entregas à PSP, com alerta do prazo de 15 dias.
 - **Stock** de armas e munições, atual ou numa data passada, com aviso de stock baixo.
 - **Oficina e guarda** de armas de clientes, transferências, importação e exportação, desativação e acertos de stock.
+- **Vários alvarás** na mesma app, cada um com os seus registos e stock, e clientes partilhados.
 - **Clientes e fornecedores** com licenças, alvarás, alertas de caducidade e histórico.
 - **Importação** de stock e clientes a partir de Excel ou CSV, com teste prévio e indicação da linha de cada erro.
 - **Exportação** de todos os dados para Excel.
