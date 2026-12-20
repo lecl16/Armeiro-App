@@ -1,7 +1,7 @@
 {
   "name": "armeiro",
   "productName": "Armeiro",
-  "version": "1.1.0",
+  "version": "1.14.0",
   "description": "Gestão e registo de compra e venda de armas e munições",
   "author": "Armeiro",
   "private": true,
@@ -37,7 +37,8 @@
     }
   },
   "dependencies": {
-    "exceljs": "^4.4.0"
+    "exceljs": "^4.4.0",
+    "jszip": "^3.10.2"
   },
   "devDependencies": {
     "electron": "^45.5.0",
